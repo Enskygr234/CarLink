@@ -11,7 +11,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import android.os.Build
 import com.carlink.app.data.MediaRepo
+import com.carlink.app.data.ObdRepo
 import com.carlink.app.data.Prefs
 import com.carlink.app.data.SpeedRepo
 import com.carlink.app.ui.CarLinkApp
@@ -21,6 +23,7 @@ class MainActivity : ComponentActivity() {
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             SpeedRepo.start(this)
+            ObdRepo.start(this)
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,18 +34,19 @@ class MainActivity : ComponentActivity() {
 
         setContent { CarLinkApp() }
 
-        val granted = ContextCompat.checkSelfPermission(
-            this, Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-        if (granted) {
+        val needed = mutableListOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        )
+        if (Build.VERSION.SDK_INT >= 31) needed += Manifest.permission.BLUETOOTH_CONNECT
+        val missing = needed.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isEmpty()) {
             SpeedRepo.start(this)
+            ObdRepo.start(this)
         } else {
-            permissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                )
-            )
+            permissionLauncher.launch(missing.toTypedArray())
         }
     }
 

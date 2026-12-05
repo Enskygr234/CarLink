@@ -31,8 +31,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.carlink.app.MainActivity
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.widget.Toast
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import com.carlink.app.data.MediaRepo
+import com.carlink.app.data.ObdRepo
+import com.carlink.app.openBluetoothSettings
 import com.carlink.app.data.Prefs
 import com.carlink.app.data.SpeedRepo
 import com.carlink.app.openHomeAppSettings
@@ -44,6 +53,9 @@ fun SettingsScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     var keepOn by remember { mutableStateOf(Prefs.keepScreenOn) }
     var autoConnect by remember { mutableStateOf(Prefs.autoConnect) }
+    var obdName by remember { mutableStateOf(Prefs.obdName) }
+    var engine by remember { mutableStateOf(Prefs.engineLiters) }
+    var pickList by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
 
     Column(Modifier.fillMaxSize().background(C.Bg).padding(horizontal = 40.dp, vertical = 24.dp)) {
         Row(
@@ -67,15 +79,79 @@ fun SettingsScreen(onBack: () -> Unit) {
                 autoConnect = it; Prefs.autoConnect = it
             }
             LinkRow(
+                "OBD2 adaptörü",
+                if (obdName.isEmpty()) "Seçilmedi. Önce adaptörü telefon gibi Bluetooth'tan eşleştir (PIN genelde 1234)"
+                else "$obdName · ${ObdRepo.statusText}"
+            ) {
+                val list = bondedDevices()
+                if (list == null) {
+                    Toast.makeText(ctx, "Bluetooth izni ver veya Bluetooth'u aç", Toast.LENGTH_LONG).show()
+                } else {
+                    pickList = list
+                }
+            }
+            LinkRow("Motor hacmi", "%.1f L · yakıt tüketimi hesabı için (dokunarak değiştir)".format(engine)) {
+                val opts = listOf(1.2, 1.4, 1.6, 1.8, 2.0)
+                engine = opts[(opts.indexOfFirst { kotlin.math.abs(it - engine) < 0.05 } + 1) % opts.size]
+                Prefs.engineLiters = engine
+            }
+            LinkRow(
                 "Şarkı bilgisi izni",
                 if (MediaRepo.hasAccess) "Verildi ✓" else "Çalan şarkının adını ve kapağını göstermek için gerekli"
             ) { ctx.openNotificationAccess() }
             LinkRow("CarLink'i ana ekran yap", "Teyp açıldığında doğrudan CarLink gelsin") { ctx.openHomeAppSettings() }
             LinkRow("Yolculuğu sıfırla", "Mesafe, süre ve ortalama hız sıfırlanır") { SpeedRepo.resetTrip() }
             LinkRow("Sistem ayarları", "Teybin kendi ayarlarını açar") { ctx.openSystemSettings() }
-            InfoRow("Sürüm", "CarLink 0.1")
+            InfoRow("Sürüm", "CarLink 0.2")
         }
     }
+
+    pickList?.let { list ->
+        AlertDialog(
+            onDismissRequest = { pickList = null },
+            title = { Text("OBD2 adaptörünü seç") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    if (list.isEmpty()) {
+                        Text("Eşleşmiş cihaz yok. Önce Bluetooth ayarlarından adaptörü eşleştir (adı genelde OBDII, V-LINK veya Vgate olur, PIN 1234 ya da 0000).")
+                    }
+                    list.forEach { (name, addr) ->
+                        Text(
+                            name,
+                            fontSize = 20.sp,
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                Prefs.obdAddress = addr
+                                Prefs.obdName = name
+                                obdName = name
+                                pickList = null
+                                ObdRepo.restart(ctx)
+                            }.padding(vertical = 12.dp)
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { pickList = null; ctx.openBluetoothSettings() }) { Text("Bluetooth ayarları") }
+            },
+            dismissButton = { TextButton(onClick = { pickList = null }) { Text("Kapat") } }
+        )
+    }
+}
+
+/** Eşleşmiş Bluetooth cihazları (ad, adres). OBD adaptörlerine benzeyenler üstte. İzin yoksa null. */
+@SuppressLint("MissingPermission")
+private fun bondedDevices(): List<Pair<String, String>>? = try {
+    @Suppress("DEPRECATION")
+    val adapter = BluetoothAdapter.getDefaultAdapter()
+    if (adapter == null || !adapter.isEnabled) null
+    else adapter.bondedDevices.orEmpty()
+        .map { (it.name ?: it.address) to it.address }
+        .sortedByDescending { (n, _) ->
+            val u = n.uppercase()
+            listOf("OBD", "ELM", "VLINK", "V-LINK", "VGATE", "ICAR").any { u.contains(it) }
+        }
+} catch (e: SecurityException) {
+    null
 }
 
 @Composable

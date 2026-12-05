@@ -86,6 +86,7 @@ import androidx.compose.ui.unit.sp
 import com.carlink.app.MainActivity
 import com.carlink.app.R
 import com.carlink.app.data.MediaRepo
+import com.carlink.app.data.ObdRepo
 import com.carlink.app.data.SpeedRepo
 import com.carlink.app.data.Weather
 import com.carlink.app.data.WeatherRepo
@@ -169,7 +170,7 @@ fun HomeScreen(onNavigate: (Screen) -> Unit, onScreenOff: () -> Unit) {
                 Row(Modifier.weight(252f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     MusicCard()
                     NavCard()
-                    DriveCard()
+                    DriveCard { onNavigate(Screen.VEHICLE) }
                 }
             }
         }
@@ -216,7 +217,7 @@ private fun SideMenu(onNavigate: (Screen) -> Unit) {
         Item("Navigasyon", Icons.Filled.Navigation, false) { ctx.openMaps() },
         Item("Müzik", Icons.Filled.MusicNote, false) { ctx.openMusic() },
         Item("Telefon", Icons.Filled.Phone, false) { ctx.openDialer() },
-        Item("Bağlantı", Icons.Filled.Link, false) { onNavigate(Screen.CONNECT_ANDROID) },
+        Item("Araç Bilgisi", Icons.Filled.DirectionsCar, false) { onNavigate(Screen.VEHICLE) },
         Item("Ayarlar", Icons.Filled.Settings, false) { onNavigate(Screen.SETTINGS) }
     )
     Column(
@@ -460,20 +461,22 @@ private fun RowScope.NavCard() {
 }
 
 @Composable
-private fun RowScope.DriveCard() {
-    Column(Modifier.weight(1f).fillMaxHeight().neonCard().padding(horizontal = 20.dp, vertical = 18.dp)) {
+private fun RowScope.DriveCard(onClick: () -> Unit) {
+    val obd = ObdRepo.isConnected
+    val shownSpeed = if (obd) (ObdRepo.speed ?: 0) else SpeedRepo.speedKmh
+    Column(Modifier.weight(1f).fillMaxHeight().neonCard().clickable { onClick() }.padding(horizontal = 20.dp, vertical = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Ic(Icons.Filled.DirectionsCar, 24)
             T("Sürüş Bilgileri", 19, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             T(
-                if (SpeedRepo.hasFix) "GPS" else "GPS aranıyor", 12, weight = FontWeight.SemiBold,
-                color = if (SpeedRepo.hasFix) C.AccentSoft else Color(0xFFFBBF24),
+                if (obd) "OBD2" else if (SpeedRepo.hasFix) "GPS" else "GPS aranıyor", 12, weight = FontWeight.SemiBold,
+                color = if (obd || SpeedRepo.hasFix) C.AccentSoft else Color(0xFFFBBF24),
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF12306A)).padding(horizontal = 10.dp, vertical = 4.dp)
             )
         }
         Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                T("${SpeedRepo.speedKmh}", 64, weight = FontWeight.Bold)
+                T("$shownSpeed", 64, weight = FontWeight.Bold)
                 T("km/h", 16, color = C.Sub)
             }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {

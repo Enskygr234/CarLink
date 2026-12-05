@@ -1,4 +1,4 @@
-# CarLink 0.1
+# CarLink 0.2
 
 Android teypler için neon mavi temalı araç arayüzü.
 Android 5.0 ve üstü **her teyple** ve **her ekran boyutuyla** (800×480, 1024×600, 1280×720, 1920×720…) uyumlu.
@@ -11,6 +11,13 @@ Android 5.0 ve üstü **her teyple** ve **her ekran boyutuyla** (800×480, 1024�
 - Navigasyon, Müzik ve Telefon kısayolları (teypteki uygulamaları açar)
 - Bağlantı ekranı: USB'ye takılan telefonu algılar
 - Ayarlar: ekranı açık tut, ana ekran yap, yolculuğu sıfırla
+
+## 0.2 ile gelenler: Araç verileri (OBD2)
+- Bluetooth ELM327 adaptörü ile canlı hız, devir, motor sıcaklığı, akü voltajı, motor yükü, gaz pedalı, emme havası
+- Anlık ve yolculuk boyu yakıt tüketimi (MAF yoksa MAP sensöründen hesaplanır)
+- Arıza kodu tarama, Türkçe açıklama ve silme
+- Kurulum: adaptörü arabaya tak, kontağı aç, teypte Bluetooth'tan eşleştir (PIN 1234),
+  CarLink → Ayarlar → OBD2 adaptörü'nden seç.
 
 ## Sonraki sürümler
 - **0.2:** Android Auto (dongle'sız, USB kablo ile)

@@ -17,6 +17,20 @@ object Prefs {
         get() = sp.getBoolean("keep_screen_on", true)
         set(v) = sp.edit().putBoolean("keep_screen_on", v).apply()
 
+    /** Seçilen OBD2 (ELM327) adaptörünün Bluetooth adresi. */
+    var obdAddress: String?
+        get() = sp.getString("obd_address", null)
+        set(v) = sp.edit().putString("obd_address", v).apply()
+
+    var obdName: String
+        get() = sp.getString("obd_name", "") ?: ""
+        set(v) = sp.edit().putString("obd_name", v).apply()
+
+    /** Motor hacmi (litre). Skoda Octavia 1.6 için 1.6. */
+    var engineLiters: Double
+        get() = sp.getFloat("engine_l", 1.6f).toDouble()
+        set(v) = sp.edit().putFloat("engine_l", v.toFloat()).apply()
+
     var autoConnect: Boolean
         get() = sp.getBoolean("auto_connect", true)
         set(v) = sp.edit().putBoolean("auto_connect", v).apply()
