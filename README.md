@@ -1,0 +1,34 @@
+# CarLink 0.1
+
+Android teypler için neon mavi temalı araç arayüzü.
+Android 5.0 ve üstü **her teyple** ve **her ekran boyutuyla** (800×480, 1024×600, 1280×720, 1920×720…) uyumlu.
+
+## Bu sürümde çalışanlar
+- Ana menü: saat, tarih, hava durumu (konumdan otomatik), araba görseli
+- **GPS hız göstergesi**: anlık hız, ortalama hız, yolculuk mesafesi ve süresi
+- Müzik kartı: oynat / durdur / ileri / geri (her müzik uygulamasıyla). İzin verilirse şarkı adı ve kapak da görünür
+- Ses seviyesi kaydırıcısı, parlaklık, ekranı karartma
+- Navigasyon, Müzik ve Telefon kısayolları (teypteki uygulamaları açar)
+- Bağlantı ekranı: USB'ye takılan telefonu algılar
+- Ayarlar: ekranı açık tut, ana ekran yap, yolculuğu sıfırla
+
+## Sonraki sürümler
+- **0.2:** Android Auto (dongle'sız, USB kablo ile)
+- **0.3:** iPhone ekran yansıtma (AirPlay)
+- **0.4:** Kablosuz Android Auto
+
+## APK nasıl alınır? (Bilgisayar gerekmez, telefondan olur)
+1. github.com'da ücretsiz hesap aç.
+2. Yeni bir depo (repository) oluştur, adı `CarLink` olsun.
+3. "Add file → Upload files" ile bu zip'in **içindeki** tüm dosya ve klasörleri yükle.
+   (`.github` klasörü de gitmeli. Gizli klasörleri görmüyorsan aşağıdaki nota bak.)
+4. Yükleyince GitHub otomatik derlemeye başlar. **Actions** sekmesinde "APK derle" işini aç.
+5. Yaklaşık 5 dakika sonra yeşil tik çıkar. Aynı sayfanın altındaki **Artifacts** bölümünden `CarLink-apk` dosyasını indir.
+6. İndirdiğin zip'in içindeki `app-debug.apk` dosyasını USB bellekle teybe at ve kur.
+   (Teyp "bilinmeyen kaynak" uyarısı verirse izin ver.)
+
+> Not: `.github` klasörü yüklenmezse depoda "Add file → Create new file" ile
+> `.github/workflows/build.yml` adında bir dosya aç ve bu projedeki aynı dosyanın içeriğini yapıştır.
+
+## Bilgisayarda Android Studio ile
+Klasörü Android Studio'da aç → *Build → Build APK(s)*.
