@@ -1,4 +1,4 @@
-# CarLink 0.2
+# CarLink 0.3
 
 Android teypler için neon mavi temalı araç arayüzü.
 Android 5.0 ve üstü **her teyple** ve **her ekran boyutuyla** (800×480, 1024×600, 1280×720, 1920×720…) uyumlu.
@@ -18,6 +18,13 @@ Android 5.0 ve üstü **her teyple** ve **her ekran boyutuyla** (800×480, 1024�
 - Arıza kodu tarama, Türkçe açıklama ve silme
 - Kurulum: adaptörü arabaya tak, kontağı aç, teypte Bluetooth'tan eşleştir (PIN 1234),
   CarLink → Ayarlar → OBD2 adaptörü'nden seç.
+
+## 0.3 ile gelenler: Müzik ve navigasyon
+- **Müzik çalar:** teyp hafızasındaki ve USB bellek / SD karttaki şarkılar, arama, karıştır, tekrar,
+  arka planda çalma (navigasyona geçince durmaz), direksiyon tuşlarıyla kontrol
+- **Navigasyon:** OpenStreetMap karanlık harita, adres arama, rota, Türkçe sesli yönlendirme,
+  rotadan çıkınca yeniden hesaplama. Arama ve rota için internet gerekir; gezilen harita
+  bölgeleri hafızaya alınır.
 
 ## Sonraki sürümler
 - **0.2:** Android Auto (dongle'sız, USB kablo ile)

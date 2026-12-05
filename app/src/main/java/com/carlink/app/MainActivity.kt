@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
+        com.carlink.app.nav.NavRepo.init(this)
         applyKeepScreenOn(Prefs.keepScreenOn)
         hideSystemBars()
 

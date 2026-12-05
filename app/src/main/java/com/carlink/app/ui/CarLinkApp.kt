@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import kotlin.math.min
 
-enum class Screen { HOME, CONNECT_ANDROID, CONNECT_IPHONE, SETTINGS, VEHICLE }
+enum class Screen { HOME, CONNECT_ANDROID, CONNECT_IPHONE, SETTINGS, VEHICLE, MUSIC, NAV }
 
 /**
  * Tasarım 1280x720 "sanal" piksel üzerine kurulu.
@@ -48,6 +48,8 @@ fun CarLinkApp() {
                 Screen.CONNECT_ANDROID -> ConnectScreen(android = true) { screen = Screen.HOME }
                 Screen.CONNECT_IPHONE -> ConnectScreen(android = false) { screen = Screen.HOME }
                 Screen.SETTINGS -> SettingsScreen { screen = Screen.HOME }
+                Screen.MUSIC -> MusicScreen { screen = Screen.HOME }
+                Screen.NAV -> NavScreen { screen = Screen.HOME }
                 Screen.VEHICLE -> VehicleScreen(
                     onBack = { screen = Screen.HOME },
                     onOpenSettings = { screen = Screen.SETTINGS }

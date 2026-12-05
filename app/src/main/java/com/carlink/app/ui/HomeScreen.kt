@@ -85,7 +85,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.carlink.app.MainActivity
 import com.carlink.app.R
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.draw.rotate
 import com.carlink.app.data.MediaRepo
+import com.carlink.app.nav.NavRepo
+import com.carlink.app.music.LocalPlayer
+import com.carlink.app.music.MusicLibrary
 import com.carlink.app.data.ObdRepo
 import com.carlink.app.data.SpeedRepo
 import com.carlink.app.data.Weather
@@ -168,8 +173,8 @@ fun HomeScreen(onNavigate: (Screen) -> Unit, onScreenOff: () -> Unit) {
                     HeroCard(now, Modifier.weight(1f).fillMaxHeight())
                 }
                 Row(Modifier.weight(252f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    MusicCard()
-                    NavCard()
+                    MusicCard { onNavigate(Screen.MUSIC) }
+                    NavCard { onNavigate(Screen.NAV) }
                     DriveCard { onNavigate(Screen.VEHICLE) }
                 }
             }
@@ -214,8 +219,8 @@ private fun SideMenu(onNavigate: (Screen) -> Unit) {
     data class Item(val label: String, val icon: ImageVector, val active: Boolean, val action: () -> Unit)
     val items = listOf(
         Item("Ana Menü", Icons.Filled.Dashboard, true) {},
-        Item("Navigasyon", Icons.Filled.Navigation, false) { ctx.openMaps() },
-        Item("Müzik", Icons.Filled.MusicNote, false) { ctx.openMusic() },
+        Item("Navigasyon", Icons.Filled.Navigation, false) { onNavigate(Screen.NAV) },
+        Item("Müzik", Icons.Filled.MusicNote, false) { onNavigate(Screen.MUSIC) },
         Item("Telefon", Icons.Filled.Phone, false) { ctx.openDialer() },
         Item("Araç Bilgisi", Icons.Filled.DirectionsCar, false) { onNavigate(Screen.VEHICLE) },
         Item("Ayarlar", Icons.Filled.Settings, false) { onNavigate(Screen.SETTINGS) }
@@ -352,18 +357,28 @@ private fun fmt(ms: Long): String {
 }
 
 @Composable
-private fun RowScope.MusicCard() {
+private fun RowScope.MusicCard(onOpen: () -> Unit) {
     val ctx = LocalContext.current
+    val local = LocalPlayer.hasMedia
     var pos by remember { mutableStateOf(0L) }
+    var localArt by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(Unit) {
-        while (true) { pos = MediaRepo.positionMs(); delay(1000) }
+        LocalPlayer.connect(ctx)
+        while (true) {
+            pos = if (LocalPlayer.hasMedia) LocalPlayer.positionMs() else MediaRepo.positionMs()
+            delay(1000)
+        }
     }
-    val dur = MediaRepo.durationMs
+    LaunchedEffect(LocalPlayer.currentUri) { localArt = MusicLibrary.art(ctx, LocalPlayer.currentUri) }
+    val dur = if (local) LocalPlayer.durationMs else MediaRepo.durationMs
+    val title = if (local) LocalPlayer.title else MediaRepo.title
+    val artist = if (local) LocalPlayer.artist else MediaRepo.artist
+    val playing = if (local) LocalPlayer.isPlaying else MediaRepo.playing
+    val art = if (local) localArt else MediaRepo.art
     Column(
         Modifier.weight(1f).fillMaxHeight().neonCard().padding(18.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val art = MediaRepo.art
+        Row(Modifier.clickable { onOpen() }, verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(104.dp).clip(RoundedCornerShape(14.dp))
                     .background(Brush.radialGradient(listOf(Color(0xFF7C3AED), Color(0xFF2E1065)))),
@@ -374,8 +389,8 @@ private fun RowScope.MusicCard() {
             }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                T(MediaRepo.title, 21, weight = FontWeight.SemiBold)
-                if (MediaRepo.artist.isNotEmpty()) T(MediaRepo.artist, 16, color = C.Sub)
+                T(title, 21, weight = FontWeight.SemiBold)
+                if (artist.isNotEmpty()) T(artist, 16, color = C.Sub)
                 Spacer(Modifier.height(10.dp))
                 if (dur > 0) {
                     Text(
@@ -385,9 +400,8 @@ private fun RowScope.MusicCard() {
                         },
                         color = C.Text, fontSize = 14.sp
                     )
-                } else if (!MediaRepo.hasAccess) {
-                    T("Şarkı bilgisi için izin ver ›", 14, color = C.AccentSoft,
-                        modifier = Modifier.clickable { ctx.openNotificationAccess() })
+                } else if (!local) {
+                    T("Şarkılarını açmak için dokun ›", 14, color = C.AccentSoft)
                 }
             }
         }
@@ -398,18 +412,18 @@ private fun RowScope.MusicCard() {
         }
         Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp).clip(CircleShape).clickable { MediaRepo.previous(ctx) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(56.dp).clip(CircleShape).clickable { if (local) LocalPlayer.previous() else MediaRepo.previous(ctx) }, contentAlignment = Alignment.Center) {
                 Ic(Icons.Filled.SkipPrevious, 36, desc = "Önceki")
             }
             Box(
                 Modifier.size(64.dp).clip(CircleShape).border(2.dp, C.Accent, CircleShape)
-                    .clickable { MediaRepo.playPause(ctx) },
+                    .clickable { if (local) LocalPlayer.toggle() else MediaRepo.playPause(ctx) },
                 contentAlignment = Alignment.Center
             ) {
-                Ic(if (MediaRepo.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, 36,
-                    desc = if (MediaRepo.playing) "Duraklat" else "Oynat")
+                Ic(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, 36,
+                    desc = if (playing) "Duraklat" else "Oynat")
             }
-            Box(Modifier.size(56.dp).clip(CircleShape).clickable { MediaRepo.next(ctx) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(56.dp).clip(CircleShape).clickable { if (local) LocalPlayer.next() else MediaRepo.next(ctx) }, contentAlignment = Alignment.Center) {
                 Ic(Icons.Filled.SkipNext, 36, desc = "Sonraki")
             }
         }
@@ -417,9 +431,9 @@ private fun RowScope.MusicCard() {
 }
 
 @Composable
-private fun RowScope.NavCard() {
+private fun RowScope.NavCard(onOpen: () -> Unit) {
     val ctx = LocalContext.current
-    Box(Modifier.weight(1f).fillMaxHeight().neonCard(top = Color(0xFF070C18), bottom = Color(0xFF070C18)).clickable { ctx.openMaps() }) {
+    Box(Modifier.weight(1f).fillMaxHeight().neonCard(top = Color(0xFF070C18), bottom = Color(0xFF070C18)).clickable { onOpen() }) {
         Canvas(Modifier.fillMaxSize()) {
             val street = Color(0xFF1F3A7A)
             val w = size.width; val h = size.height
@@ -446,10 +460,19 @@ private fun RowScope.NavCard() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Ic(Icons.Filled.Navigation, 28)
-            Column {
-                T("Navigasyon", 20, weight = FontWeight.SemiBold)
-                T("Haritayı açmak için dokunun", 13, color = C.Sub)
+            val st = NavRepo.nextStep
+            if (NavRepo.navigating && st != null) {
+                Box(Modifier.rotate(if (st.isArrive) 0f else st.angle)) { Ic(Icons.Filled.Navigation, 30) }
+                Column {
+                    T(NavRepo.formatDistance(NavRepo.distToNextM), 22, weight = FontWeight.Bold)
+                    T(st.text, 13, color = C.Sub)
+                }
+            } else {
+                Ic(Icons.Filled.Navigation, 28)
+                Column {
+                    T("Navigasyon", 20, weight = FontWeight.SemiBold)
+                    T("Nereye gitmek istersin?", 13, color = C.Sub)
+                }
             }
         }
         Box(

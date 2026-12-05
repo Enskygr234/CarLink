@@ -13,8 +13,8 @@ android {
         // Android 5.0 ve üstü: neredeyse tüm Android teyplerle uyumlu
         minSdk = 21
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.3"
         vectorDrawables.useSupportLibrary = true
     }
 
@@ -47,4 +47,7 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.media3:media3-exoplayer:1.4.1")
+    implementation("androidx.media3:media3-session:1.4.1")
+    implementation("org.osmdroid:osmdroid-android:6.1.18")
 }

@@ -76,6 +76,7 @@ object SpeedRepo {
     private fun onLocation(loc: Location) {
         lastLocation = loc
         if (loc.provider != LocationManager.GPS_PROVIDER) return
+        com.carlink.app.nav.NavRepo.onLocation(loc)
 
         val now = SystemClock.elapsedRealtime()
         hasFix = true
