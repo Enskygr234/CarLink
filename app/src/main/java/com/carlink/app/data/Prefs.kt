@@ -31,7 +31,8 @@ object Prefs {
         get() = sp.getFloat("engine_l", 1.6f).toDouble()
         set(v) = sp.edit().putFloat("engine_l", v.toFloat()).apply()
 
-    var autoConnect: Boolean
-        get() = sp.getBoolean("auto_connect", true)
-        set(v) = sp.edit().putBoolean("auto_connect", v).apply()
+    /** OBD2 ekranları gösterilsin mi? Seçim yapılmadıysa yalnızca adaptör seçiliyse açık. */
+    var useObd: Boolean
+        get() = sp.getBoolean("use_obd", !obdAddress.isNullOrEmpty())
+        set(v) = sp.edit().putBoolean("use_obd", v).apply()
 }

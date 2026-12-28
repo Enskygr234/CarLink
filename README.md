@@ -1,4 +1,4 @@
-# CarLink 0.3
+# CarLink 0.4
 
 Android teypler için neon mavi temalı araç arayüzü.
 Android 5.0 ve üstü **her teyple** ve **her ekran boyutuyla** (800×480, 1024×600, 1280×720, 1920×720…) uyumlu.
@@ -9,7 +9,6 @@ Android 5.0 ve üstü **her teyple** ve **her ekran boyutuyla** (800×480, 1024�
 - Müzik kartı: oynat / durdur / ileri / geri (her müzik uygulamasıyla). İzin verilirse şarkı adı ve kapak da görünür
 - Ses seviyesi kaydırıcısı, parlaklık, ekranı karartma
 - Navigasyon, Müzik ve Telefon kısayolları (teypteki uygulamaları açar)
-- Bağlantı ekranı: USB'ye takılan telefonu algılar
 - Ayarlar: ekranı açık tut, ana ekran yap, yolculuğu sıfırla
 
 ## 0.2 ile gelenler: Araç verileri (OBD2)
@@ -17,7 +16,7 @@ Android 5.0 ve üstü **her teyple** ve **her ekran boyutuyla** (800×480, 1024�
 - Anlık ve yolculuk boyu yakıt tüketimi (MAF yoksa MAP sensöründen hesaplanır)
 - Arıza kodu tarama, Türkçe açıklama ve silme
 - Kurulum: adaptörü arabaya tak, kontağı aç, teypte Bluetooth'tan eşleştir (PIN 1234),
-  CarLink → Ayarlar → OBD2 adaptörü'nden seç.
+  CarLink → Ayarlar → "OBD2 kullan"ı aç → OBD2 adaptörü'nden seç.
 
 ## 0.3 ile gelenler: Müzik ve navigasyon
 - **Müzik çalar:** teyp hafızasındaki ve USB bellek / SD karttaki şarkılar, arama, karıştır, tekrar,
@@ -26,10 +25,15 @@ Android 5.0 ve üstü **her teyple** ve **her ekran boyutuyla** (800×480, 1024�
   rotadan çıkınca yeniden hesaplama. Arama ve rota için internet gerekir; gezilen harita
   bölgeleri hafızaya alınır.
 
-## Sonraki sürümler
-- **0.2:** Android Auto (dongle'sız, USB kablo ile)
-- **0.3:** iPhone ekran yansıtma (AirPlay)
-- **0.4:** Kablosuz Android Auto
+## 0.4 ile gelenler: Son dokunuşlar
+- **Android Auto / CarPlay kartları:** teypte yüklü bağlantı uygulamasını (Open Headunit, TLink, ZLINK…)
+  bulup doğrudan açar. CarLink'in kendisi Android Auto veya CarPlay alıcısı değildir.
+- **Uygulamalar ekranı:** teypteki tüm uygulamalar CarLink'ten açılır
+- **GPS durumu:** Ayarlar'da uydu sayısı ve sorunun nerede olduğu görünür
+- Sinyal kesilince hız göstergesi eski hızda takılı kalmaz
+- **OBD2 kullan** ayarı: adaptör yoksa Araç Bilgisi menüsü gizlenir
+
+> 0.4'e geçerken teyp "uygulama yüklenmedi" derse önce eski CarLink'i kaldır, sonra yenisini kur.
 
 ## APK nasıl alınır? (Bilgisayar gerekmez, telefondan olur)
 1. github.com'da ücretsiz hesap aç.

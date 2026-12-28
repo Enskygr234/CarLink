@@ -13,8 +13,8 @@ android {
         // Android 5.0 ve üstü: neredeyse tüm Android teyplerle uyumlu
         minSdk = 21
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 4
+        versionName = "0.4"
         vectorDrawables.useSupportLibrary = true
     }
 
@@ -34,6 +34,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

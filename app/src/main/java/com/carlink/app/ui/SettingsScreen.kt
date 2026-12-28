@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.carlink.app.BuildConfig
 import com.carlink.app.MainActivity
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -45,6 +46,7 @@ import com.carlink.app.openBluetoothSettings
 import com.carlink.app.data.Prefs
 import com.carlink.app.data.SpeedRepo
 import com.carlink.app.openHomeAppSettings
+import com.carlink.app.openLocationSettings
 import com.carlink.app.openNotificationAccess
 import com.carlink.app.openSystemSettings
 
@@ -52,7 +54,7 @@ import com.carlink.app.openSystemSettings
 fun SettingsScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     var keepOn by remember { mutableStateOf(Prefs.keepScreenOn) }
-    var autoConnect by remember { mutableStateOf(Prefs.autoConnect) }
+    var useObd by remember { mutableStateOf(Prefs.useObd) }
     var obdName by remember { mutableStateOf(Prefs.obdName) }
     var engine by remember { mutableStateOf(Prefs.engineLiters) }
     var pickList by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
@@ -75,25 +77,29 @@ fun SettingsScreen(onBack: () -> Unit) {
                 keepOn = it; Prefs.keepScreenOn = it
                 (ctx as? MainActivity)?.applyKeepScreenOn(it)
             }
-            ToggleRow("Otomatik bağlan", "Teyp açılınca son telefona kendiliğinden bağlanır (sürüm 0.2)", autoConnect) {
-                autoConnect = it; Prefs.autoConnect = it
+            LinkRow("GPS durumu", SpeedRepo.gpsStatusText(ctx)) { ctx.openLocationSettings() }
+            ToggleRow("OBD2 kullan", "Arabada OBD2 adaptörü yoksa kapalı kalsın, hız GPS'ten gelir", useObd) {
+                useObd = it; Prefs.useObd = it
+                ObdRepo.restart(ctx)
             }
-            LinkRow(
-                "OBD2 adaptörü",
-                if (obdName.isEmpty()) "Seçilmedi. Önce adaptörü telefon gibi Bluetooth'tan eşleştir (PIN genelde 1234)"
-                else "$obdName · ${ObdRepo.statusText}"
-            ) {
-                val list = bondedDevices()
-                if (list == null) {
-                    Toast.makeText(ctx, "Bluetooth izni ver veya Bluetooth'u aç", Toast.LENGTH_LONG).show()
-                } else {
-                    pickList = list
+            if (useObd) {
+                LinkRow(
+                    "OBD2 adaptörü",
+                    if (obdName.isEmpty()) "Seçilmedi. Önce adaptörü telefon gibi Bluetooth'tan eşleştir (PIN genelde 1234)"
+                    else "$obdName · ${ObdRepo.statusText}"
+                ) {
+                    val list = bondedDevices()
+                    if (list == null) {
+                        Toast.makeText(ctx, "Bluetooth izni ver veya Bluetooth'u aç", Toast.LENGTH_LONG).show()
+                    } else {
+                        pickList = list
+                    }
                 }
-            }
-            LinkRow("Motor hacmi", "%.1f L · yakıt tüketimi hesabı için (dokunarak değiştir)".format(engine)) {
-                val opts = listOf(1.2, 1.4, 1.6, 1.8, 2.0)
-                engine = opts[(opts.indexOfFirst { kotlin.math.abs(it - engine) < 0.05 } + 1) % opts.size]
-                Prefs.engineLiters = engine
+                LinkRow("Motor hacmi", "%.1f L · yakıt tüketimi hesabı için (dokunarak değiştir)".format(engine)) {
+                    val opts = listOf(1.2, 1.4, 1.6, 1.8, 2.0)
+                    engine = opts[(opts.indexOfFirst { kotlin.math.abs(it - engine) < 0.05 } + 1) % opts.size]
+                    Prefs.engineLiters = engine
+                }
             }
             LinkRow(
                 "Şarkı bilgisi izni",
@@ -102,7 +108,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             LinkRow("CarLink'i ana ekran yap", "Teyp açıldığında doğrudan CarLink gelsin") { ctx.openHomeAppSettings() }
             LinkRow("Yolculuğu sıfırla", "Mesafe, süre ve ortalama hız sıfırlanır") { SpeedRepo.resetTrip() }
             LinkRow("Sistem ayarları", "Teybin kendi ayarlarını açar") { ctx.openSystemSettings() }
-            InfoRow("Sürüm", "CarLink 0.2")
+            InfoRow("Sürüm", "CarLink ${BuildConfig.VERSION_NAME}")
         }
     }
 
