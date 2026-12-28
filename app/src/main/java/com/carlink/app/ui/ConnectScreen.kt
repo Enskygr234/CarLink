@@ -40,17 +40,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.carlink.app.findPhoneLinkApps
 import kotlinx.coroutines.delay
 
 /**
  * Bağlantı ekranı.
- * Sürüm 0.1: USB'ye takılan cihazı algılar ve adımları gösterir.
- * Android Auto alıcısı (aasdk tabanlı) ve iPhone için AirPlay alıcısı
- * sonraki sürümlerde bu ekrana eklenecek.
+ * Teypte ZLINK gibi bir bağlantı uygulaması bulunamazsa açılır, ne yapılacağını anlatır.
+ * Android Auto ve CarPlay görüntüsü CarLink'te değil, o uygulamada açılır.
  */
 @Composable
 fun ConnectScreen(android: Boolean, onBack: () -> Unit) {
     val ctx = LocalContext.current
+    val links = remember { ctx.findPhoneLinkApps(android) }
     var devices by remember { mutableStateOf(listOf<String>()) }
     LaunchedEffect(Unit) {
         val usb = ctx.getSystemService(Context.USB_SERVICE) as? UsbManager
@@ -68,15 +69,13 @@ fun ConnectScreen(android: Boolean, onBack: () -> Unit) {
     }
 
     val steps = if (android) listOf(
-        "Telefonu teybin USB girişine kabloyla tak",
-        "Telefonda çıkan \"USB kullanımı\" bildiriminden \"Dosya aktarımı\" yerine \"Android Auto\"yu onayla",
-        "Telefon algılandığında aşağıda görünecek",
-        "Android Auto görüntüsü sürüm 0.2 ile bu ekranda açılacak"
+        "Teybe bir bağlantı uygulaması kur (ücretsiz: GitHub'daki Open Headunit)",
+        "Telefonu teybin USB girişine kabloyla tak, telefonda Android Auto iznini onayla",
+        "Ana menüde Android Auto'ya dokun, CarLink o uygulamayı kendisi açar"
     ) else listOf(
-        "iPhone ve teybi aynı Wi‑Fi ağına bağla (iPhone'un kişisel erişim noktası olur)",
-        "iPhone'da Denetim Merkezi → Ekran Yansıtma'yı aç",
-        "Listeden \"CarLink\"i seç",
-        "iPhone yansıtma (AirPlay alıcısı) sürüm 0.3 ile gelecek"
+        "Teybe CarPlay destekli bir bağlantı uygulaması kur (ZLINK, TLink gibi)",
+        "iPhone'u teybe kabloyla bağla, telefonda CarPlay iznini onayla",
+        "Ana menüde Apple CarPlay'e dokun, CarLink o uygulamayı kendisi açar"
     )
 
     Row(
@@ -122,7 +121,13 @@ fun ConnectScreen(android: Boolean, onBack: () -> Unit) {
                     T("Bulundu: " + devices.joinToString(", "), 18, weight = FontWeight.SemiBold)
                 }
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
+            if (links.isEmpty()) {
+                T("Teypte bağlantı uygulaması bulunamadı", 18, color = Color(0xFFFBBF24), weight = FontWeight.SemiBold)
+            } else {
+                T("${links.first().label} yüklü ama açılamadı. Uygulamayı yeniden kurmayı dene", 18, color = Color(0xFFFBBF24), maxLines = 2)
+            }
+            Spacer(Modifier.height(20.dp))
             Row(
                 Modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xFF151B2E)).clickable { onBack() }
                     .padding(horizontal = 28.dp, vertical = 16.dp),

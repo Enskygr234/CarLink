@@ -4,12 +4,16 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.GnssStatus
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -35,6 +39,12 @@ object SpeedRepo {
     var lastLocation by mutableStateOf<Location?>(null)
         private set
 
+    /** Sinyali alınan uydu sayısı. Bilinmiyorsa null (Android 7'den eski teypler). */
+    var satellites by mutableStateOf<Int?>(null)
+        private set
+
+    private const val FIX_TIMEOUT_MS = 6_000L
+    private val handler = Handler(Looper.getMainLooper())
     private var started = false
     private var last: Location? = null
     private var distanceM = 0.0
@@ -47,7 +57,59 @@ object SpeedRepo {
         @Deprecated("Eski Android sürümleri için gerekli")
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
         override fun onProviderEnabled(provider: String) {}
-        override fun onProviderDisabled(provider: String) { hasFix = false }
+        override fun onProviderDisabled(provider: String) {
+            if (provider == LocationManager.GPS_PROVIDER) loseFix()
+        }
+    }
+
+    /** Tünel gibi yerlerde sinyal kesilince eski hız ekranda takılı kalmasın. */
+    private val watchdog = object : Runnable {
+        override fun run() {
+            if (hasFix && SystemClock.elapsedRealtime() - lastFixTime > FIX_TIMEOUT_MS) loseFix()
+            handler.postDelayed(this, 1000L)
+        }
+    }
+
+    private fun loseFix() {
+        hasFix = false
+        speedKmh = 0
+        // Sinyal dönünce aradaki boşluk yolculuk süresine sayılmasın
+        last = null
+    }
+
+    @RequiresApi(24)
+    @SuppressLint("MissingPermission")
+    private fun watchSatellites(lm: LocationManager) {
+        try {
+            lm.registerGnssStatusCallback(object : GnssStatus.Callback() {
+                override fun onSatelliteStatusChanged(status: GnssStatus) {
+                    satellites = (0 until status.satelliteCount).count { status.getCn0DbHz(it) > 0f }
+                }
+                override fun onStopped() { satellites = 0 }
+            }, handler)
+        } catch (e: Exception) {
+            // Bazı teypler uydu bilgisini vermez
+        }
+    }
+
+    /** Ayarlar ekranı için GPS durumunun açıklaması. */
+    fun gpsStatusText(context: Context): String {
+        val granted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!granted) return "Konum izni verilmemiş. Uygulama ayarlarından izin ver"
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        val on = try {
+            lm != null && lm.isProviderEnabled(LocationManager.GPS_PROVIDER)
+        } catch (e: Exception) { false }
+        if (!on) return "Konum kapalı ya da teypte GPS yok. Açmak için dokun"
+        val n = satellites
+        return when {
+            hasFix -> "Çalışıyor ✓" + if (n != null) " · $n uydu" else ""
+            n == null -> "Konum aranıyor. Açık havada birkaç dakika bekle"
+            n == 0 -> "Uydu sinyali yok. Açık havada da böyleyse GPS antenini kontrol et"
+            else -> "$n uydudan sinyal var, konum hesaplanıyor. Açık havada bekle"
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -68,6 +130,8 @@ object SpeedRepo {
             }
             tripStart = SystemClock.elapsedRealtime()
             started = true
+            handler.post(watchdog)
+            if (Build.VERSION.SDK_INT >= 24) watchSatellites(lm)
         } catch (e: Exception) {
             // Konum servisi yoksa sessizce geç
         }

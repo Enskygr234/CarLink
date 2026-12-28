@@ -92,9 +92,12 @@ import com.carlink.app.nav.NavRepo
 import com.carlink.app.music.LocalPlayer
 import com.carlink.app.music.MusicLibrary
 import com.carlink.app.data.ObdRepo
+import com.carlink.app.data.Prefs
 import com.carlink.app.data.SpeedRepo
 import com.carlink.app.data.Weather
 import com.carlink.app.data.WeatherRepo
+import com.carlink.app.findPhoneLinkApps
+import com.carlink.app.launchPackage
 import com.carlink.app.openBluetoothSettings
 import com.carlink.app.openDialer
 import com.carlink.app.openMaps
@@ -148,6 +151,13 @@ fun HomeScreen(onNavigate: (Screen) -> Unit, onScreenOff: () -> Unit) {
         }
     }
     val time = SimpleDateFormat("HH:mm", TR).format(now)
+    // Teypte ZLINK gibi bir uygulama varsa doğrudan onu aç, yoksa yardım ekranını göster
+    fun openPhoneLink(android: Boolean) {
+        val app = ctx.findPhoneLinkApps(android).firstOrNull()
+        if (app == null || !ctx.launchPackage(app.pkg)) {
+            onNavigate(if (android) Screen.CONNECT_ANDROID else Screen.CONNECT_IPHONE)
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(C.Bg)) {
         TopBar(time, onScreenOff)
@@ -163,19 +173,19 @@ fun HomeScreen(onNavigate: (Screen) -> Unit, onScreenOff: () -> Unit) {
                         icon = Icons.Filled.PhoneAndroid,
                         tile = Brush.linearGradient(listOf(C.BlueLight, C.BlueDeep)),
                         highlighted = true
-                    ) { onNavigate(Screen.CONNECT_ANDROID) }
+                    ) { openPhoneLink(android = true) }
                     PhoneCard(
                         title = "Apple CarPlay",
                         icon = Icons.Filled.PhoneIphone,
                         tile = Brush.linearGradient(listOf(C.GreenLight, C.Green)),
                         highlighted = false
-                    ) { onNavigate(Screen.CONNECT_IPHONE) }
+                    ) { openPhoneLink(android = false) }
                     HeroCard(now, Modifier.weight(1f).fillMaxHeight())
                 }
                 Row(Modifier.weight(252f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     MusicCard { onNavigate(Screen.MUSIC) }
                     NavCard { onNavigate(Screen.NAV) }
-                    DriveCard { onNavigate(Screen.VEHICLE) }
+                    DriveCard { onNavigate(if (Prefs.useObd) Screen.VEHICLE else Screen.SETTINGS) }
                 }
             }
         }
@@ -217,12 +227,13 @@ private fun TopBar(time: String, onScreenOff: () -> Unit) {
 private fun SideMenu(onNavigate: (Screen) -> Unit) {
     val ctx = LocalContext.current
     data class Item(val label: String, val icon: ImageVector, val active: Boolean, val action: () -> Unit)
-    val items = listOf(
+    val items = listOfNotNull(
         Item("Ana Menü", Icons.Filled.Dashboard, true) {},
         Item("Navigasyon", Icons.Filled.Navigation, false) { onNavigate(Screen.NAV) },
         Item("Müzik", Icons.Filled.MusicNote, false) { onNavigate(Screen.MUSIC) },
         Item("Telefon", Icons.Filled.Phone, false) { ctx.openDialer() },
-        Item("Araç Bilgisi", Icons.Filled.DirectionsCar, false) { onNavigate(Screen.VEHICLE) },
+        if (Prefs.useObd) Item("Araç Bilgisi", Icons.Filled.DirectionsCar, false) { onNavigate(Screen.VEHICLE) } else null,
+        Item("Uygulamalar", Icons.Filled.Apps, false) { onNavigate(Screen.APPS) },
         Item("Ayarlar", Icons.Filled.Settings, false) { onNavigate(Screen.SETTINGS) }
     )
     Column(

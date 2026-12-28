@@ -100,6 +100,10 @@ object ObdRepo {
 
     fun start(context: Context) {
         Prefs.init(context)
+        if (!Prefs.useObd) {
+            status = Status.OFF; statusText = "OBD2 kapalı"
+            return
+        }
         val addr = Prefs.obdAddress
         if (addr.isNullOrEmpty()) {
             status = Status.OFF; statusText = "OBD2 adaptörü seçilmedi"

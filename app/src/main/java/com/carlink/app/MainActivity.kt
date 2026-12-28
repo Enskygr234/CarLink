@@ -55,6 +55,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         hideSystemBars()
         MediaRepo.start(this)
+        // Konum izni sonradan ayarlardan verildiyse GPS burada başlar
+        SpeedRepo.start(this)
     }
 
     fun applyKeepScreenOn(on: Boolean) {

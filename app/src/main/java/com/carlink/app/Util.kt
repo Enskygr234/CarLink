@@ -26,6 +26,8 @@ fun Context.openBluetoothSettings() = launch(Intent(Settings.ACTION_BLUETOOTH_SE
 
 fun Context.openWifiSettings() = launch(Intent(Settings.ACTION_WIFI_SETTINGS))
 
+fun Context.openLocationSettings() = launch(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+
 fun Context.openSystemSettings() = launch(Intent(Settings.ACTION_SETTINGS))
 
 fun Context.openNotificationAccess() =
